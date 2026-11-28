@@ -2,355 +2,718 @@
 <html lang="ro">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0f172a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Solar Monitor">
-<title>Solar Monitor</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" href="./icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Monitor • Monitorizare Energie</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #0f172a;
-    color: #e2e8f0;
-    min-height: 100vh;
-    padding: 16px;
-    padding-bottom: 80px;
+  :root{
+    --bg:#0b1220;
+    --bg2:#111c33;
+    --card:#152241;
+    --card2:#1b2c52;
+    --accent:#f5b942;
+    --accent2:#39d98a;
+    --accent3:#4dabf7;
+    --danger:#ff6b6b;
+    --text:#e8eefc;
+    --muted:#8ea2c7;
+    --border:rgba(255,255,255,.08);
+    --shadow:0 10px 30px rgba(0,0,0,.45);
+    --radius:18px;
   }
-  h1 { text-align: center; font-size: 1.6rem; margin-bottom: 8px; color: #f8fafc; }
-  .subtitle { text-align: center; color: #94a3b8; font-size: 0.85rem; margin-bottom: 20px; }
-  .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-  .card-title { font-size: 0.8rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-  .eur-rate { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .eur-rate .label { color: #94a3b8; font-size: 0.9rem; }
-  .eur-rate .value { font-size: 1.4rem; font-weight: bold; color: #38bdf8; }
-  .economy-total { text-align: center; padding: 12px 0; }
-  .economy-total .label { color: #94a3b8; font-size: 0.85rem; }
-  .economy-total .value { font-size: 1.8rem; font-weight: bold; color: #4ade80; }
-  .nav { display: flex; justify-content: space-around; background: #1e293b; border-radius: 12px; padding: 8px 0; margin-bottom: 16px; }
-  .nav-item { text-align: center; font-size: 0.75rem; color: #94a3b8; cursor: pointer; }
-  .nav-item.active { color: #38bdf8; }
-  .nav-item .icon { font-size: 1.3rem; display: block; margin-bottom: 2px; }
-  .form-group { margin-bottom: 14px; }
-  .form-group label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 6px; }
-  .form-group input, .form-group select, .form-group textarea {
-    width: 100%; padding: 10px 12px; border: 1px solid #334155; border-radius: 8px;
-    background: #0f172a; color: #e2e8f0; font-size: 1rem;
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+    background:radial-gradient(circle at 15% 10%,#182a52 0%,#0b1220 55%,#070c16 100%);
+    color:var(--text);min-height:100vh;}
+  body{padding:18px;padding-bottom:80px}
+  h1,h2,h3{margin:0 0 6px;font-weight:700;letter-spacing:.3px}
+  h1{font-size:1.5rem;background:linear-gradient(90deg,#f5b942,#ffd97a,#39d98a);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .subtitle{color:var(--muted);font-size:.85rem;margin-bottom:20px}
+  .container{max-width:1200px;margin:0 auto}
+
+  .header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    background:linear-gradient(135deg,rgba(245,185,66,.12),rgba(57,217,138,.08));
+    border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-bottom:20px;box-shadow:var(--shadow)}
+  .header .logo{display:flex;align-items:center;gap:12px}
+  .logo .icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;
+    background:linear-gradient(135deg,#f5b942,#e08c1a);box-shadow:0 6px 18px rgba(245,185,66,.35)}
+  .header .title-block h1{font-size:1.25rem}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+  .tab{padding:10px 18px;border-radius:12px;border:1px solid var(--border);cursor:pointer;
+    background:rgba(255,255,255,.03);color:var(--muted);font-weight:600;font-size:.85rem;transition:.25s}
+  .tab:hover{background:rgba(255,255,255,.07);color:var(--text)}
+  .tab.active{background:linear-gradient(135deg,#f5b942,#e08c1a);color:#0b1220;border-color:transparent;
+    box-shadow:0 6px 18px rgba(245,185,66,.35)}
+
+  .card{background:linear-gradient(160deg,var(--card),var(--card2));border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:20px}
+  .card h2{font-size:1.05rem;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+  .grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+  .field input,.field select{padding:11px 13px;border-radius:11px;border:1px solid var(--border);
+    background:rgba(0,0,0,.25);color:var(--text);font-size:.95rem;outline:none;transition:.2s;width:100%}
+  .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,185,66,.15)}
+
+  /* CRUCIAL: culori corecte pentru picker date/ora */
+  input[type="date"], input[type="time"]{
+    color-scheme:dark;
+    -webkit-appearance:none;
+    appearance:none;
+    min-height:44px;
   }
-  .form-group input:focus, .form-group select:focus { outline: none; border-color: #38bdf8; }
-  .radio-group { display: flex; gap: 12px; }
-  .radio-group label {
-    display: flex; align-items: center; gap: 6px; font-size: 0.85rem;
-    color: #cbd5e1; cursor: pointer;
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator{
+    filter:invert(1) sepia(1) saturate(5) hue-rotate(15deg);
+    cursor:pointer;
+    opacity:.9;
   }
-  .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-  .btn-primary { background: #3b82f6; color: #fff; }
-  .btn-secondary { background: #334155; color: #94a3b8; margin-top: 8px; }
-  .btn-group { display: flex; gap: 8px; }
-  .btn-group .btn { flex: 1; }
-  .hint { font-size: 0.75rem; color: #64748b; margin-top: 6px; }
-  .last-index { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .last-index .item { background: #0f172a; border-radius: 8px; padding: 12px; text-align: center; }
-  .last-index .item .label { font-size: 0.7rem; color: #64748b; text-transform: uppercase; }
-  .last-index .item .value { font-size: 1.1rem; font-weight: bold; color: #e2e8f0; margin-top: 4px; }
-  .last-index .item .date { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
-  .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px);
-    background: #4ade80; color: #0f172a; padding: 12px 24px; border-radius: 8px;
-    font-weight: 600; opacity: 0; transition: all 0.3s ease; z-index: 999;
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value{
+    text-align:left;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .offline-badge {
-    position: fixed; top: 12px; right: 12px; background: #ef4444; color: #fff;
-    padding: 4px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 600;
-    display: none; z-index: 100;
+
+  .btn{padding:12px 20px;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:.9rem;
+    transition:.25s;letter-spacing:.3px;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:linear-gradient(135deg,#f5b942,#e08c1a);color:#0b1220;
+    box-shadow:0 8px 22px rgba(245,185,66,.35)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(245,185,66,.5)}
+  .btn-green{background:linear-gradient(135deg,#39d98a,#1fa86a);color:#04130c;box-shadow:0 8px 22px rgba(57,217,138,.3)}
+  .btn-green:hover{transform:translateY(-2px)}
+  .btn-ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--border)}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-danger{background:rgba(255,107,107,.15);color:#ff9a9a;border:1px solid rgba(255,107,107,.3)}
+  .btn-danger:hover{background:rgba(255,107,107,.28)}
+  .btn-sm{padding:6px 11px;font-size:.75rem;border-radius:8px}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:linear-gradient(150deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+    border:1px solid var(--border);border-radius:15px;padding:16px;position:relative;overflow:hidden}
+  .stat::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent)}
+  .stat.green::before{background:var(--accent2)}
+  .stat.blue::before{background:var(--accent3)}
+  .stat.red::before{background:var(--danger)}
+  .stat .label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .stat .value{font-size:1.4rem;font-weight:800;margin-top:6px;color:var(--text)}
+  .stat .unit{font-size:.75rem;color:var(--muted);font-weight:500}
+  .stat .value.green{color:var(--accent2)}
+  .stat .value.gold{color:var(--accent)}
+  .stat .value.blue{color:var(--accent3)}
+  .stat .value.red{color:var(--danger)}
+
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:820px}
+  thead{background:rgba(0,0,0,.35)}
+  th{padding:12px 10px;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--muted);font-weight:700;white-space:nowrap}
+  td{padding:11px 10px;border-top:1px solid var(--border);white-space:nowrap}
+  tbody tr{transition:.15s}
+  tbody tr:hover{background:rgba(255,255,255,.04)}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
+  .badge{padding:3px 9px;border-radius:20px;font-size:.7rem;font-weight:700;display:inline-block}
+  .badge-green{background:rgba(57,217,138,.15);color:var(--accent2)}
+  .badge-gold{background:rgba(245,185,66,.15);color:var(--accent)}
+  .badge-blue{background:rgba(77,171,247,.15);color:var(--accent3)}
+  .badge-red{background:rgba(255,107,107,.15);color:var(--danger)}
+  .empty{text-align:center;padding:40px;color:var(--muted);font-style:italic}
+
+  .chart-box{position:relative;height:340px;margin-top:10px}
+
+  .section{display:none}
+  .section.active{display:block;animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);
+    background:linear-gradient(135deg,#39d98a,#1fa86a);color:#04130c;padding:14px 24px;border-radius:14px;
+    font-weight:700;box-shadow:0 12px 30px rgba(57,217,138,.4);opacity:0;transition:.4s;z-index:9999;pointer-events:none}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.error{background:linear-gradient(135deg,#ff6b6b,#d64545);color:#fff;box-shadow:0 12px 30px rgba(255,107,107,.4)}
+
+  .hint{font-size:.74rem;color:var(--muted);margin-top:6px;line-height:1.4}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .divider{height:1px;background:var(--border);margin:18px 0}
+  .kpi-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);font-size:.88rem}
+  .kpi-row:last-child{border:none}
+  .kpi-row .k{color:var(--muted)}
+  .kpi-row .v{font-weight:700}
+  .v.green{color:var(--accent2)} .v.gold{color:var(--accent)} .v.blue{color:var(--accent3)} .v.red{color:var(--danger)}
+
+  @media(max-width:600px){
+    body{padding:12px}
+    .header{padding:14px}
+    .card{padding:15px}
+    h1{font-size:1.15rem}
+    .stat .value{font-size:1.15rem}
+    .chart-box{height:260px}
   }
-  .offline-badge.show { display: block; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-  th { text-align: left; color: #64748b; padding: 8px 4px; border-bottom: 1px solid #334155; }
-  td { padding: 8px 4px; border-bottom: 1px solid #1e293b; }
-  .diff-positive { color: #4ade80; }
-  .diff-negative { color: #f87171; }
 </style>
 </head>
 <body>
+<div class="container">
 
-<div class="offline-badge" id="offlineBadge">OFFLINE</div>
-
-<h1>☀️ Solar Monitor</h1>
-<p class="subtitle">Monitorizare producție • consum • economie</p>
-
-<div class="card">
-  <div class="eur-rate">
-    <span class="label">CURS EUR/RON</span>
-    <span class="value" id="eurRate">5,34</span>
-  </div>
-  <div class="economy-total">
-    <div class="label">ECONOMIE TOTALĂ</div>
-    <div class="value" id="economyTotal">— lei</div>
-  </div>
-</div>
-
-<div class="nav">
-  <div class="nav-item active" onclick="showSection('dashboard')">
-    <span class="icon">📊</span>Dashboard
-  </div>
-  <div class="nav-item" onclick="showSection('add')">
-    <span class="icon">📥</span>Adaugă
-  </div>
-  <div class="nav-item" onclick="showSection('history')">
-    <span class="icon">📋</span>Istoric
-  </div>
-  <div class="nav-item" onclick="showSection('settings')">
-    <span class="icon">⚙️</span>Setări
-  </div>
-</div>
-
-<div id="section-dashboard" class="section">
-  <div class="card">
-    <div class="card-title">Index curent înregistrat</div>
-    <div class="last-index">
-      <div class="item">
-        <div class="label">Ultim Index Rețea</div>
-        <div class="value" id="lastGrid">— kWh</div>
-      </div>
-      <div class="item">
-        <div class="label">Ultim Index Casă</div>
-        <div class="value" id="lastHome">— kWh</div>
+  <div class="header">
+    <div class="logo">
+      <div class="icon">☀️</div>
+      <div class="title-block">
+        <h1>Solar Monitor</h1>
+        <div class="subtitle">Monitorizare producție • consum • economie</div>
       </div>
     </div>
-    <div style="text-align:center; margin-top:10px; font-size:0.8rem; color:#64748b;">
-      Ultima înregistrare: <strong id="lastDate">—</strong>
-    </div>
-  </div>
-</div>
-
-<div id="section-add" class="section" style="display:none;">
-  <div class="card">
-    <div class="card-title">Adaugă index nou</div>
-    <div class="form-group">
-      <label>Data & Ora Înregistrării</label>
-      <input type="datetime-local" id="entryDate">
-      <div class="hint">Poți modifica data/ora pentru înregistrări din trecut.</div>
-    </div>
-    <div class="form-group">
-      <label>Index Contor Rețea (kWh) *</label>
-      <input type="number" step="0.01" id="gridIndex" placeholder="ex: 13257.00">
-    </div>
-    <div class="form-group">
-      <label>Index Contor Casă (kWh) *</label>
-      <input type="number" step="0.01" id="homeIndex" placeholder="ex: 3610.33">
-    </div>
-    <div class="form-group">
-      <label>Tip Înregistrare</label>
-      <div class="radio-group">
-        <label><input type="radio" name="entryType" value="user" checked> 📝 Index transmis de mine</label>
-        <label><input type="radio" name="entryType" value="provider"> 🏢 Index citit de furnizor</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div class="stat" style="padding:10px 16px;min-width:130px">
+        <div class="label">Curs EUR/RON</div>
+        <div class="value gold" id="hdrCurs" style="font-size:1.05rem">4.97</div>
+      </div>
+      <div class="stat green" style="padding:10px 16px;min-width:150px">
+        <div class="label">Economie totală</div>
+        <div class="value green" id="hdrEcon" style="font-size:1.05rem">0 lei</div>
       </div>
     </div>
-    <div class="form-group">
-      <label>Preț Energie (Lei/kWh)</label>
-      <input type="number" step="0.01" id="pricePerKwh" placeholder="ex: 1.05" value="1.05">
-    </div>
-    <div class="form-group">
-      <label>Observații (opțional)</label>
-      <textarea id="observations" rows="2" placeholder="Notă..."></textarea>
-    </div>
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="addRecord()">➕ Adaugă index</button>
-      <button class="btn btn-secondary" onclick="resetForm()">↺ Resetează</button>
-    </div>
-    <div class="hint" style="margin-top:10px;">💡 Diferența față de înregistrarea anterioară se calculează automat.</div>
   </div>
-</div>
 
-<div id="section-history" class="section" style="display:none;">
-  <div class="card">
-    <div class="card-title">Istoric Înregistrări</div>
-    <div id="historyList" style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr><th>Data</th><th>Rețea</th><th>Casă</th><th>Δ Casă</th></tr>
-        </thead>
-        <tbody id="historyBody"></tbody>
-      </table>
-    </div>
-    <div id="emptyHistory" style="text-align:center; padding:20px; color:#64748b;">Nicio înregistrare încă.</div>
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">📊 Dashboard</div>
+    <div class="tab" data-tab="index">📥 Introducere Index</div>
+    <div class="tab" data-tab="istoric">📋 Istoric</div>
+    <div class="tab" data-tab="setari">⚙️ Setări</div>
   </div>
-</div>
 
-<div id="section-settings" class="section" style="display:none;">
-  <div class="card">
-    <div class="card-title">Setări</div>
-    <div class="form-group">
-      <label>Curs EUR/RON</label>
-      <input type="number" step="0.01" id="eurRateInput" value="5.34">
+  <!-- DASHBOARD -->
+  <div class="section active" id="sec-dashboard">
+    <div class="stats" id="statsGrid">
+      <div class="stat">
+        <div class="label">Consum casă total</div>
+        <div class="value blue" id="stConsum">0 <span class="unit">kWh</span></div>
+      </div>
+      <div class="stat green">
+        <div class="label">Din rețea</div>
+        <div class="value green" id="stRetea">0 <span class="unit">kWh</span></div>
+      </div>
+      <div class="stat">
+        <div class="label">Din solar/baterie</div>
+        <div class="value gold" id="stSolar">0 <span class="unit">kWh</span></div>
+      </div>
+      <div class="stat red">
+        <div class="label">Cost rețea estimat</div>
+        <div class="value red" id="stCost">0 <span class="unit">lei</span></div>
+      </div>
+      <div class="stat green">
+        <div class="label">Economie vs. rețea</div>
+        <div class="value green" id="stEcon">0 <span class="unit">lei</span></div>
+      </div>
+      <div class="stat blue">
+        <div class="label">Amortizare investiție</div>
+        <div class="value blue" id="stAmort">0 <span class="unit">%</span></div>
+      </div>
     </div>
-    <button class="btn btn-primary" onclick="saveSettings()">Salvează setările</button>
-    <button class="btn btn-secondary" onclick="exportData()" style="margin-top:8px;">📤 Exportă datele (JSON)</button>
-    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="margin-top:8px;">📥 Importă datele (JSON)</button>
-    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="handleImport(event)">
-    <button class="btn btn-secondary" onclick="clearAllData()" style="margin-top:16px; background:#7f1d1d; color:#fca5a5;">🗑️ Șterge toate datele</button>
+
+    <div class="card">
+      <h2><span class="dot"></span>Consum lunar & economie</h2>
+      <div class="chart-box"><canvas id="chartMain"></canvas></div>
+      <div class="hint">Barele arată consumul total al casei pe lună; linia arată economia realizată din producția proprie.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>Sinteză financiară & amortizare</h2>
+      <div id="financialSummary"></div>
+    </div>
   </div>
+
+  <!-- INTRODUCERE INDEX -->
+  <div class="section" id="sec-index">
+    <div class="card">
+      <h2><span class="dot"></span>Adaugă index nou</h2>
+      <form id="formIndex" autocomplete="off">
+        <div class="grid-form">
+          <div class="field" style="grid-column:span 2;min-width:240px">
+            <label>Data & ora înregistrării</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">
+              <input type="date" id="fData" required style="flex:1;min-width:150px">
+              <input type="time" id="fOra" required style="flex:1;min-width:120px">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="setNow()" style="white-space:nowrap">⏱ Acum</button>
+            </div>
+            <div class="hint">Poți modifica oricând data/ora pentru a introduce înregistrări din trecut (ex: mai 2024).</div>
+          </div>
+
+          <div class="field">
+            <label>Index contor rețea (kWh) *</label>
+            <input type="number" step="0.01" id="fIndexRetea" placeholder="ex: 12345.67" required>
+          </div>
+          <div class="field">
+            <label>Index contor casă (kWh) *</label>
+            <input type="number" step="0.01" id="fIndexCasa" placeholder="ex: 9876.54" required>
+          </div>
+          <div class="field">
+            <label>Tip înregistrare</label>
+            <select id="fTip">
+              <option value="mine">📝 Index transmis de mine</option>
+              <option value="furnizor">🏢 Index citit de furnizor</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Preț energie (lei/kWh)</label>
+            <input type="number" step="0.01" id="fPret" placeholder="1.19">
+          </div>
+          <div class="field">
+            <label>Observații (opțional)</label>
+            <input type="text" id="fObs" placeholder="ex: citire furnizor">
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="submit" class="btn btn-primary">➕ Adaugă index</button>
+          <button type="button" class="btn btn-ghost" onclick="resetForm()">↺ Resetează</button>
+        </div>
+        <div class="hint">💡 Diferența față de înregistrarea anterioară (cronologic) se calculează automat.</div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>Index curent înregistrat</h2>
+      <div class="stats">
+        <div class="stat blue">
+          <div class="label">Ultim index rețea</div>
+          <div class="value blue" id="idxRetea">—</div>
+        </div>
+        <div class="stat gold">
+          <div class="label">Ultim index casă</div>
+          <div class="value gold" id="idxCasa">—</div>
+        </div>
+        <div class="stat green">
+          <div class="label">Ultima înregistrare</div>
+          <div class="value green" id="idxData" style="font-size:.95rem">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISTORIC -->
+  <div class="section" id="sec-istoric">
+    <div class="card">
+      <h2><span class="dot"></span>Istoric înregistrări</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data & ora</th>
+              <th>Tip</th>
+              <th>Index rețea</th>
+              <th>Index casă</th>
+              <th>Δ Rețea</th>
+              <th>Δ Casă</th>
+              <th>Solar/baterie</th>
+              <th>Cost rețea</th>
+              <th>Economie</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyIstoric"></tbody>
+        </table>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-ghost btn-sm" onclick="exportJSON()">⬇ Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('impFile').click()">⬆ Import JSON</button>
+        <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button class="btn btn-danger btn-sm" onclick="clearAll()">🗑 Șterge tot</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETĂRI -->
+  <div class="section" id="sec-setari">
+    <div class="card">
+      <h2><span class="dot"></span>Parametri financiari</h2>
+      <div class="grid-form">
+        <div class="field">
+          <label>Preț curent rețea (lei/kWh)</label>
+          <input type="number" step="0.01" id="sPret" value="1.19">
+        </div>
+        <div class="field">
+          <label>Curs EUR/RON</label>
+          <input type="number" step="0.0001" id="sCurs" value="4.97">
+        </div>
+        <div class="field">
+          <label>Investiție totală (EUR)</label>
+          <input type="number" step="1" id="sInvest" placeholder="ex: 8500">
+        </div>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Salvează setări</button>
+      </div>
+      <div class="hint">💡 Investiția în EUR se convertește automat în lei folosind cursul setat. Amortizarea se calculează raportat la economia acumulată.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>Despre aplicație</h2>
+      <div class="hint" style="line-height:1.8">
+        • Toate datele sunt salvate <strong>local în browser</strong> (localStorage) — nu se trimit nicăieri.<br>
+        • Funcționează offline după prima încărcare.<br>
+        • Poți exporta/importa datele ca fișier JSON pentru backup.<br>
+        • La fiecare înregistrare nouă, aplicația calculează diferențele față de înregistrarea anterioară <strong>cronologic</strong>.<br>
+        • <strong>Consum casă</strong> = Δ index casă. <strong>Din rețea</strong> = Δ index rețea. <strong>Solar/baterie</strong> = Δ casă − Δ rețea.<br>
+        • <strong>Economie</strong> = (Δ casă − Δ rețea) × preț curent.
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js')
-    .then(() => console.log('SW registered'))
-    .catch(err => console.log('SW failed:', err));
-}
+/* ================= STORAGE ================= */
+const LS_KEY = 'solar_monitor_v1';
+let state = {
+  entries: [],
+  settings: { pret: 1.19, curs: 4.97, investEUR: 0 }
+};
 
-const STORAGE_KEY = 'solarMonitor';
-
-function getData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  return raw ? JSON.parse(raw) : { records: [], settings: { eurRate: 5.34, pricePerKwh: 1.05 } };
-}
-
-function saveData(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-function showSection(name) {
-  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
-  document.getElementById('section-' + name).style.display = 'block';
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  event.currentTarget.classList.add('active');
-  if (name === 'dashboard') updateDashboard();
-  if (name === 'history') updateHistory();
-}
-
-function addRecord() {
-  const grid = parseFloat(document.getElementById('gridIndex').value);
-  const home = parseFloat(document.getElementById('homeIndex').value);
-  const date = document.getElementById('entryDate').value;
-  const price = parseFloat(document.getElementById('pricePerKwh').value) || 1.05;
-  const observations = document.getElementById('observations').value;
-  if (!grid || !home) { showToast('Completează ambele indexuri!', true); return; }
-  const data = getData();
-  data.records.push({
-    id: Date.now(), date: date || new Date().toISOString(),
-    gridIndex: grid, homeIndex: home, pricePerKwh: price,
-    observations, type: document.querySelector('input[name="entryType"]:checked').value
-  });
-  data.records.sort((a, b) => new Date(a.date) - new Date(b.date));
-  saveData(data);
-  showToast('✅ Înregistrare adăugată!');
-  resetForm();
-  updateDashboard();
-}
-
-function resetForm() {
-  document.getElementById('gridIndex').value = '';
-  document.getElementById('homeIndex').value = '';
-  document.getElementById('observations').value = '';
-  const now = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  document.getElementById('entryDate').value =
-    now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-}
-
-function updateDashboard() {
-  const data = getData();
-  const records = data.records;
-  if (records.length === 0) return;
-  const last = records[records.length - 1];
-  document.getElementById('lastGrid').textContent = last.gridIndex.toFixed(2).replace('.', ',') + ' kWh';
-  document.getElementById('lastHome').textContent = last.homeIndex.toFixed(2).replace('.', ',') + ' kWh';
-  const d = new Date(last.date);
-  document.getElementById('lastDate').textContent =
-    d.toLocaleDateString('ro-RO') + ', ' + d.toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
-  if (records.length >= 2) {
-    let totalConsumption = 0;
-    for (let i = 1; i < records.length; i++) {
-      totalConsumption += records[i].homeIndex - records[i-1].homeIndex;
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      const p = JSON.parse(raw);
+      state.entries = p.entries || [];
+      state.settings = Object.assign(state.settings, p.settings || {});
     }
-    const economy = totalConsumption * (data.settings.pricePerKwh || 1.05);
-    document.getElementById('economyTotal').textContent = economy.toFixed(2).replace('.', ',') + ' lei';
+  }catch(e){ console.warn('load err', e); }
+}
+function saveState(){
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+/* ================= HELPERS ================= */
+function fmt(n, d=2){
+  if(n===null||n===undefined||isNaN(n)) return '—';
+  return Number(n).toLocaleString('ro-RO',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function fmtDate(iso){
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return iso;
+  return d.toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function nowDateStr(){
+  const d = new Date();
+  const pad = x=>String(x).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function nowTimeStr(){
+  const d = new Date();
+  const pad = x=>String(x).padStart(2,'0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function toast(msg, error=false){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (error?' error':'');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function setNow(){
+  document.getElementById('fData').value = nowDateStr();
+  document.getElementById('fOra').value  = nowTimeStr();
+  toast('⏱ Dată/ora setată la momentul curent');
+}
+function resetForm(){
+  document.getElementById('formIndex').reset();
+  document.getElementById('fData').value = nowDateStr();
+  document.getElementById('fOra').value  = nowTimeStr();
+  document.getElementById('fPret').value = state.settings.pret;
+}
+
+/* ================= CALCULE ================= */
+function computeEntries(){
+  const sorted = [...state.entries].sort((a,b)=> new Date(a.data)-new Date(b.data));
+  let prev = null;
+  const result = [];
+  for(const e of sorted){
+    const deltaRetea = prev ? (e.indexRetea - prev.indexRetea) : null;
+    const deltaCasa  = prev ? (e.indexCasa  - prev.indexCasa ) : null;
+    const solar      = (deltaRetea!==null && deltaCasa!==null) ? Math.max(0, deltaCasa - deltaRetea) : null;
+    const pretEntry  = e.pret || state.settings.pret;
+    const costRetea  = (deltaRetea!==null) ? deltaRetea * pretEntry : null;
+    const economie   = (solar!==null) ? solar * pretEntry : null;
+    result.push({...e, deltaRetea, deltaCasa, solar, costRetea, economie});
+    prev = e;
   }
+  return result;
 }
 
-function updateHistory() {
-  const data = getData();
-  const tbody = document.getElementById('historyBody');
-  const empty = document.getElementById('emptyHistory');
-  if (data.records.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
-  empty.style.display = 'none';
-  let html = '';
-  for (let i = data.records.length - 1; i >= 0; i--) {
-    const r = data.records[i];
-    const d = new Date(r.date);
-    const dateStr = d.toLocaleDateString('ro-RO') + ' ' + d.toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
-    let diff = '';
-    if (i > 0) {
-      const delta = r.homeIndex - data.records[i-1].homeIndex;
-      const cls = delta >= 0 ? 'diff-positive' : 'diff-negative';
-      diff = '<span class="' + cls + '">' + (delta >= 0 ? '+' : '') + delta.toFixed(2).replace('.', ',') + '</span>';
-    } else { diff = '<span style="color:#64748b">—</span>'; }
-    html += '<tr><td>' + dateStr + '</td><td>' + r.gridIndex.toFixed(2).replace('.', ',') + '</td><td>' + r.homeIndex.toFixed(2).replace('.', ',') + '</td><td>' + diff + '</td></tr>';
+function computeTotals(){
+  const c = computeEntries();
+  let consum=0, retea=0, solar=0, cost=0, econ=0;
+  for(const e of c){
+    if(e.deltaCasa!=null) consum += e.deltaCasa;
+    if(e.deltaRetea!=null) retea += e.deltaRetea;
+    if(e.solar!=null) solar += e.solar;
+    if(e.costRetea!=null) cost += e.costRetea;
+    if(e.economie!=null) econ += e.economie;
   }
-  tbody.innerHTML = html;
+  return {consum, retea, solar, cost, econ, count:c.length};
 }
 
-function saveSettings() {
-  const data = getData();
-  data.settings.eurRate = parseFloat(document.getElementById('eurRateInput').value) || 5.34;
-  saveData(data);
-  document.getElementById('eurRate').textContent = data.settings.eurRate.toFixed(2).replace('.', ',');
-  showToast('✅ Setări salvate!');
+function computeMonthly(){
+  const c = computeEntries();
+  const map = {};
+  for(const e of c){
+    if(e.deltaCasa==null) continue;
+    const d = new Date(e.data);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if(!map[key]) map[key] = {consum:0, retea:0, solar:0, econ:0};
+    map[key].consum += e.deltaCasa || 0;
+    map[key].retea  += e.deltaRetea || 0;
+    map[key].solar  += e.solar || 0;
+    map[key].econ   += e.economie || 0;
+  }
+  return Object.entries(map).sort((a,b)=>a[0].localeCompare(b[0]));
 }
 
-function exportData() {
-  const data = getData();
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
-  const url = URL.createObjectURL(blob);
+/* ================= DASHBOARD ================= */
+let chartInstance = null;
+
+function renderDashboard(){
+  const t = computeTotals();
+  document.getElementById('stConsum').innerHTML = fmt(t.consum) + ' <span class="unit">kWh</span>';
+  document.getElementById('stRetea').innerHTML = fmt(t.retea) + ' <span class="unit">kWh</span>';
+  document.getElementById('stSolar').innerHTML = fmt(t.solar) + ' <span class="unit">kWh</span>';
+  document.getElementById('stCost').innerHTML  = fmt(t.cost) + ' <span class="unit">lei</span>';
+  document.getElementById('stEcon').innerHTML  = fmt(t.econ) + ' <span class="unit">lei</span>';
+
+  const investLei = state.settings.investEUR * state.settings.curs;
+  const amort = investLei>0 ? Math.min(100, (t.econ/investLei)*100) : 0;
+  document.getElementById('stAmort').innerHTML = fmt(amort,1) + ' <span class="unit">%</span>';
+
+  document.getElementById('hdrCurs').textContent = fmt(state.settings.curs,2);
+  document.getElementById('hdrEcon').textContent = fmt(t.econ) + ' lei';
+
+  const totalFacturaReala = t.cost;
+  const totalFacturaFaraSolar = t.consum * state.settings.pret;
+  const economieReala = totalFacturaFaraSolar - totalFacturaReala;
+  const ramas = Math.max(0, investLei - t.econ);
+  const cAll = computeEntries();
+  const luni = cAll.length>1 ? (new Date(cAll[cAll.length-1].data) - new Date(cAll[0].data))/(1000*60*60*24*30) : 0;
+  const rataLunara = luni>0 ? t.econ/luni : 0;
+  const luniRamase = rataLunara>0 ? ramas/rataLunara : null;
+
+  document.getElementById('financialSummary').innerHTML = `
+    <div class="kpi-row"><span class="k">Factură reală plătită (rețea)</span><span class="v red">${fmt(totalFacturaReala)} lei</span></div>
+    <div class="kpi-row"><span class="k">Factură dacă foloseai doar rețea</span><span class="v">${fmt(totalFacturaFaraSolar)} lei</span></div>
+    <div class="kpi-row"><span class="k">Economie totală realizată</span><span class="v green">${fmt(economieReala)} lei</span></div>
+    <div class="kpi-row"><span class="k">Investiție totală</span><span class="v blue">${fmt(investLei)} lei (${fmt(state.settings.investEUR,0)} EUR)</span></div>
+    <div class="kpi-row"><span class="k">Rămas de amortizat</span><span class="v gold">${fmt(ramas)} lei</span></div>
+    <div class="kpi-row"><span class="k">Economie medie lunară</span><span class="v green">${fmt(rataLunara)} lei/lună</span></div>
+    <div class="kpi-row"><span class="k">Estimare amortizare</span><span class="v">${luniRamase!==null ? fmt(luniRamase,1)+' luni rămase' : '—'}</span></div>
+    <div class="kpi-row"><span class="k">Procent amortizat</span><span class="v blue">${fmt(amort,1)}%</span></div>
+  `;
+
+  const monthly = computeMonthly();
+  const labels = monthly.map(([k])=>{
+    const [y,m] = k.split('-');
+    const luniArr = ['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec'];
+    return `${luniArr[parseInt(m)-1]} ${y.slice(2)}`;
+  });
+  const dataConsum = monthly.map(([,v])=>v.consum);
+  const dataRetea = monthly.map(([,v])=>v.retea);
+  const dataSolar = monthly.map(([,v])=>v.solar);
+  const dataEcon  = monthly.map(([,v])=>v.econ);
+
+  const ctx = document.getElementById('chartMain').getContext('2d');
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'Consum total casă (kWh)', data:dataConsum, backgroundColor:'rgba(77,171,247,.55)', borderColor:'#4dabf7', borderWidth:1.5, borderRadius:6, order:2},
+        {label:'Din rețea (kWh)', data:dataRetea, backgroundColor:'rgba(255,107,107,.45)', borderColor:'#ff6b6b', borderWidth:1.5, borderRadius:6, order:2},
+        {label:'Solar/baterie (kWh)', data:dataSolar, backgroundColor:'rgba(57,217,138,.55)', borderColor:'#39d98a', borderWidth:1.5, borderRadius:6, order:2},
+        {label:'Economie (lei)', data:dataEcon, type:'line', borderColor:'#f5b942', backgroundColor:'rgba(245,185,66,.15)', borderWidth:2.5, tension:.35, pointRadius:4, pointBackgroundColor:'#f5b942', yAxisID:'y1', order:1, fill:true}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#e8eefc', font:{size:11}, boxWidth:12, padding:12}},
+        tooltip:{backgroundColor:'#111c33', borderColor:'#f5b942', borderWidth:1, titleColor:'#f5b942', bodyColor:'#e8eefc', padding:10, cornerRadius:8}
+      },
+      scales:{
+        x:{ticks:{color:'#8ea2c7', font:{size:10}}, grid:{color:'rgba(255,255,255,.05)'}},
+        y:{beginAtZero:true, ticks:{color:'#8ea2c7', font:{size:10}}, grid:{color:'rgba(255,255,255,.07)'}, title:{display:true,text:'kWh',color:'#8ea2c7',font:{size:10}}},
+        y1:{position:'right', beginAtZero:true, ticks:{color:'#f5b942', font:{size:10}}, grid:{display:false}, title:{display:true,text:'lei',color:'#f5b942',font:{size:10}}}
+      }
+    }
+  });
+}
+
+/* ================= ISTORIC ================= */
+function renderIstoric(){
+  const c = computeEntries().slice().reverse();
+  const tbody = document.getElementById('tbodyIstoric');
+  if(c.length===0){
+    tbody.innerHTML = `<tr><td colspan="10" class="empty">Nicio înregistrare încă. Mergi la „Introducere Index".</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = c.map(e=>{
+    const tipBadge = e.tip==='furnizor'
+      ? `<span class="badge badge-gold">🏢 Furnizor</span>`
+      : `<span class="badge badge-blue">📝 Al meu</span>`;
+    return `<tr>
+      <td>${fmtDate(e.data)}</td>
+      <td>${tipBadge}</td>
+      <td>${fmt(e.indexRetea)}</td>
+      <td>${fmt(e.indexCasa)}</td>
+      <td class="v red">${e.deltaRetea!=null?fmt(e.deltaRetea):'—'}</td>
+      <td class="v blue">${e.deltaCasa!=null?fmt(e.deltaCasa):'—'}</td>
+      <td class="v green">${e.solar!=null?fmt(e.solar):'—'}</td>
+      <td class="v">${e.costRetea!=null?fmt(e.costRetea)+' lei':'—'}</td>
+      <td class="v green">${e.economie!=null?fmt(e.economie)+' lei':'—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteEntry('${e.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ================= INDEX CURENT ================= */
+function renderIndexCurent(){
+  const c = computeEntries();
+  if(c.length===0){
+    document.getElementById('idxRetea').textContent = '—';
+    document.getElementById('idxCasa').textContent = '—';
+    document.getElementById('idxData').textContent = '—';
+    return;
+  }
+  const last = c[c.length-1];
+  document.getElementById('idxRetea').textContent = fmt(last.indexRetea) + ' kWh';
+  document.getElementById('idxCasa').textContent = fmt(last.indexCasa) + ' kWh';
+  document.getElementById('idxData').textContent = fmtDate(last.data);
+}
+
+/* ================= FORM ================= */
+document.getElementById('formIndex').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  const dataVal = document.getElementById('fData').value;
+  const oraVal  = document.getElementById('fOra').value;
+  if(!dataVal || !oraVal){
+    toast('Setează data și ora înregistrării!', true); return;
+  }
+  const indexRetea = parseFloat(document.getElementById('fIndexRetea').value);
+  const indexCasa  = parseFloat(document.getElementById('fIndexCasa').value);
+  if(isNaN(indexRetea) || isNaN(indexCasa)){
+    toast('Completează ambele indexuri!', true); return;
+  }
+  const pret = parseFloat(document.getElementById('fPret').value) || state.settings.pret;
+  if(pret !== state.settings.pret){
+    state.settings.pret = pret;
+  }
+  const entry = {
+    id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+    data: dataVal + 'T' + oraVal,
+    indexRetea,
+    indexCasa,
+    tip: document.getElementById('fTip').value,
+    obs: document.getElementById('fObs').value.trim(),
+    pret: pret
+  };
+  state.entries.push(entry);
+  saveState();
+  resetForm();
+  toast('✅ Index adăugat cu succes!');
+  renderAll();
+});
+
+function deleteEntry(id){
+  if(!confirm('Ștergi această înregistrare?')) return;
+  state.entries = state.entries.filter(e=>e.id!==id);
+  saveState();
+  renderAll();
+  toast('🗑 Înregistrare ștearsă');
+}
+
+/* ================= SETĂRI ================= */
+function loadSettingsUI(){
+  document.getElementById('sPret').value = state.settings.pret;
+  document.getElementById('sCurs').value = state.settings.curs;
+  document.getElementById('sInvest').value = state.settings.investEUR;
+  document.getElementById('fPret').value = state.settings.pret;
+}
+function saveSettings(){
+  state.settings.pret = parseFloat(document.getElementById('sPret').value) || 1.19;
+  state.settings.curs = parseFloat(document.getElementById('sCurs').value) || 4.97;
+  state.settings.investEUR = parseFloat(document.getElementById('sInvest').value) || 0;
+  saveState();
+  toast('💾 Setări salvate!');
+  renderAll();
+}
+
+/* ================= EXPORT/IMPORT ================= */
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
   const a = document.createElement('a');
-  a.href = url; a.download = 'solar-backup-' + new Date().toISOString().slice(0,10) + '.json';
-  a.click(); URL.revokeObjectURL(url);
-  showToast('📤 Date exportate!');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'solar-monitor-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  toast('⬇ Backup exportat');
 }
-
-function handleImport(event) {
-  const file = event.target.files[0];
-  if (!file) return;
+function importJSON(ev){
+  const file = ev.target.files[0]; if(!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
-    try { saveData(JSON.parse(e.target.result)); showToast('📥 Date importate!'); updateDashboard(); }
-    catch(err) { showToast('Eroare la import!', true); }
+  reader.onload = e=>{
+    try{
+      const p = JSON.parse(e.target.result);
+      if(!p.entries) throw new Error('Fișier invalid');
+      if(!confirm('Aceasta va ÎNLOCUI datele curente. Continui?')) return;
+      state.entries = p.entries;
+      state.settings = Object.assign(state.settings, p.settings||{});
+      saveState(); loadSettingsUI(); renderAll();
+      toast('⬆ Import reușit!');
+    }catch(err){ toast('Fișier invalid!', true); }
   };
   reader.readAsText(file);
+  ev.target.value='';
+}
+function clearAll(){
+  if(!confirm('Ștergi TOATE datele? Această acțiune este ireversibilă!')) return;
+  state.entries = [];
+  saveState();
+  renderAll();
+  toast('🗑 Toate datele au fost șterse');
 }
 
-function clearAllData() {
-  if (confirm('Sigur ștergi toate datele?')) { localStorage.removeItem(STORAGE_KEY); showToast('🗑️ Date șterse!'); updateDashboard(); }
-}
-
-function showToast(msg, isError) {
-  const toast = document.getElementById('toast');
-  toast.textContent = msg;
-  toast.style.background = isError ? '#ef4444' : '#4ade80';
-  toast.style.color = isError ? '#fff' : '#0f172a';
-  toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2500);
-}
-
-window.addEventListener('online', () => document.getElementById('offlineBadge').classList.remove('show'));
-window.addEventListener('offline', () => document.getElementById('offlineBadge').classList.add('show'));
-
-window.addEventListener('DOMContentLoaded', () => {
-  const data = getData();
-  document.getElementById('eurRate').textContent = data.settings.eurRate.toFixed(2).replace('.', ',');
-  document.getElementById('eurRateInput').value = data.settings.eurRate;
-  document.getElementById('pricePerKwh').value = data.settings.pricePerKwh || 1.05;
-  resetForm();
-  updateDashboard();
+/* ================= TABS ================= */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    tab.classList.add('active');
+    const sec = document.getElementById('sec-'+tab.dataset.tab);
+    if(sec) sec.classList.add('active');
+    if(tab.dataset.tab==='dashboard') renderDashboard();
+    if(tab.dataset.tab==='index'){
+      const dEl = document.getElementById('fData');
+      const tEl = document.getElementById('fOra');
+      if(dEl && !dEl.value) dEl.value = nowDateStr();
+      if(tEl && !tEl.value) tEl.value = nowTimeStr();
+    }
+  });
 });
+
+/* ================= RENDER ALL ================= */
+function renderAll(){
+  renderDashboard();
+  renderIstoric();
+  renderIndexCurent();
+}
+
+/* ================= INIT ================= */
+(function init(){
+  loadState();
+  loadSettingsUI();
+  document.getElementById('fData').value = nowDateStr();
+  document.getElementById('fOra').value  = nowTimeStr();
+  renderAll();
+})();
 </script>
 </body>
 </html>
